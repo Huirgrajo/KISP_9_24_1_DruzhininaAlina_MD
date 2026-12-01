@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
-import { WORDS } from '../data/words';
+import { useDifficulty } from '../context/DifficultyContext';
 import { useTheme } from '../context/ThemeContext';
 
 const ALPHABET = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ'.split('');
@@ -27,6 +27,7 @@ const AnimatedPart = ({ style, color, children }: { style: any, color: string, c
 export default function GameScreen() {
   const router = useRouter();
   const { theme, color, hat, face } = useTheme();
+  const { wordPool, difficulty } = useDifficulty();
 
   const [word, setWord] = useState('');
   const [guessedLetters, setGuessedLetters] = useState<string[]>([]);
@@ -40,6 +41,7 @@ export default function GameScreen() {
   const [usedWords, setUsedWords] = useState<string[]>([]);
 
   useEffect(() => { loadGameState(); }, []);
+  useEffect(() => { setUsedWords([]); }, [difficulty]);
 
   const loadGameState = async () => {
     setIsLoading(true);
@@ -71,13 +73,13 @@ export default function GameScreen() {
     setIsWin(false);
     setFinalWord('');
 
-    // Берем слово ТОЛЬКО из нашего списка
-    let available = WORDS;
-    if (reset || usedWords.length >= WORDS.length) { 
-      available = WORDS; 
-      setUsedWords([]); 
-    } else { 
-      available = WORDS.filter(w => !usedWords.includes(w)); 
+    // Слово берём ТОЛЬКО из пула текущего уровня сложности
+    let available: string[];
+    if (reset || usedWords.length >= wordPool.length) {
+      available = wordPool;
+      setUsedWords([]);
+    } else {
+      available = wordPool.filter((w) => !usedWords.includes(w));
     }
     
     const randomIndex = Math.floor(Math.random() * available.length);
